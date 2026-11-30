@@ -230,7 +230,8 @@ class AdbStream internal constructor(private val conn: AdbConnection, val localI
 
     internal fun awaitOpen(ms: Long): Boolean {
         opened.await(ms, TimeUnit.MILLISECONDS)
-        return remoteId != 0 && !closed
+        // Kısa komutlarda TV akışı açıp hemen kapatabilir; açılmış olması yeterli
+        return remoteId != 0
     }
 
     fun awaitClose(ms: Long) {

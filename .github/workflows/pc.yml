@@ -1,0 +1,39 @@
+name: PC Derle
+on:
+  push:
+    paths: ['pc/**', '.github/workflows/pc.yml']
+  workflow_dispatch: {}
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Derle
+        shell: bash
+        run: ./gradlew -p pc fatJar --no-daemon --stacktrace
+      - name: EXE paketle
+        shell: bash
+        run: |
+          jpackage --type app-image --name DijitsuKumanda \
+            --input pc/build/libs --main-jar DijitsuKumanda.jar \
+            --main-class com.ercan.dijitsukumanda.pc.MainKt \
+            --icon pc/icon.ico --app-version 1.0 --vendor "Ercan" \
+            --add-modules java.base,java.desktop,jdk.charsets,jdk.crypto.ec,jdk.localedata \
+            --jlink-options "--strip-debug --no-man-pages --no-header-files" \
+            --java-options "-Dfile.encoding=UTF-8 -Dsun.java2d.uiScale.enabled=true" \
+            --dest out
+          ls out/DijitsuKumanda
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path out/DijitsuKumanda -DestinationPath DijitsuKumanda-PC.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: DijitsuKumanda-PC, path: DijitsuKumanda-PC.zip }
+      - name: Releases'a koy
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete pc-son-surum -y --cleanup-tag || true
+          gh release create pc-son-surum DijitsuKumanda-PC.zip --title "Dijitsu Kumanda PC (son sürüm)" --notes "Windows sürümü. Zip'i aç, DijitsuKumanda klasöründeki DijitsuKumanda.exe'yi çalıştır. Otomatik derlendi: ${{ github.sha }}" --target ${{ github.sha }}
